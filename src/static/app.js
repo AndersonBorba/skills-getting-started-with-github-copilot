@@ -38,7 +38,14 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="participants">
               <strong>Participants:</strong>
               <ul class="participants-list">
-                ${details.participants.map(p => `<li class="participant-item">${escapeHtml(p)}</li>`).join("")}
+                ${details.participants.map(p => `
+                  <li class="participant-item">
+                    ${escapeHtml(p)}
+                    <span class="delete-participant" title="Remover participante" data-activity="${escapeHtml(name)}" data-participant="${escapeHtml(p)}">
+                      🗑️
+                    </span>
+                  </li>
+                `).join("")}
               </ul>
             </div>
           `;
@@ -93,6 +100,7 @@ document.addEventListener("DOMContentLoaded", () => {
         messageDiv.textContent = result.message;
         messageDiv.className = "success";
         signupForm.reset();
+        fetchActivities();
       } else {
         messageDiv.textContent = result.detail || "An error occurred";
         messageDiv.className = "error";
@@ -114,4 +122,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Initialize app
   fetchActivities();
+
+  // Delegação de evento para remover participante
+  document.addEventListener("click", async (event) => {
+    const target = event.target;
+    if (target.classList.contains("delete-participant")) {
+      const activity = target.getAttribute("data-activity");
+      const participant = target.getAttribute("data-participant");
+      if (activity && participant) {
+        try {
+          const response = await fetch(`/activities/${encodeURIComponent(activity)}/unregister?email=${encodeURIComponent(participant)}`, {
+            method: "POST"
+          });
+          if (response.ok) {
+            // Atualiza a lista de atividades
+            fetchActivities();
+          } else {
+            alert("Erro ao remover participante.");
+          }
+        } catch (error) {
+          alert("Falha ao remover participante.");
+        }
+      }
+    }
+  });
 });
